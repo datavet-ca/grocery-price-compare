@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E4D3B">
+<meta name="description" content="Free grocery receipt scanner and price comparison for Québec stores. Runs entirely on your phone.">
+<title>Comparateur d'épicerie · DataVet</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">DV</span>
+    <div><div class="app-name" data-i18n="appName">Comparateur d'épicerie</div><div class="by">DataVet</div></div>
+  </div>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button>
+  </div>
+</header>
+
+<main>
+  <!-- SCAN -->
+  <section id="view-scan" class="view">
+    <div class="hero">
+      <h1 data-i18n="tagline"></h1>
+      <label class="btn primary big" for="in-camera"><span aria-hidden="true">📷</span> <span data-i18n="takePhoto"></span></label>
+      <input id="in-camera" type="file" accept="image/*" capture="environment" hidden>
+      <div class="row2">
+        <label class="btn secondary" for="in-gallery"><span aria-hidden="true">🖼️</span> <span data-i18n="choosePhoto"></span></label>
+        <input id="in-gallery" type="file" accept="image/*" hidden>
+        <button type="button" class="btn secondary" id="btn-manual"><span aria-hidden="true">✍️</span> <span data-i18n="enterManual"></span></button>
+      </div>
+      <div id="ocr-progress" class="progress" hidden>
+        <div id="ocr-status"></div>
+        <div class="track"><div id="ocr-bar"></div></div>
+      </div>
+      <p class="privacy"><span aria-hidden="true">🔒</span> <span data-i18n="privacyShort"></span></p>
+    </div>
+
+    <div class="card">
+      <button type="button" class="btn accent wide" id="btn-demo" data-i18n="tryDemo"></button>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="trySamples"></h2>
+      <p class="muted" data-i18n="samplesHint"></p>
+      <div id="sample-grid" class="sample-grid"></div>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section id="view-review" class="view" hidden>
+    <h1 data-i18n="reviewTitle"></h1>
+    <p class="muted" data-i18n="reviewHint"></p>
+    <button type="button" id="rv-image-toggle" class="btn small ghost" hidden></button>
+    <img id="rv-image" class="rv-image" alt="" hidden>
+    <div id="rv-summary" class="banner"></div>
+    <div class="card">
+      <div class="grid2">
+        <label class="field"><span data-i18n="store"></span><input id="rv-store" list="store-list" autocomplete="off"></label>
+        <label class="field"><span data-i18n="date"></span><input id="rv-date" type="date"></label>
+      </div>
+      <label class="field"><span data-i18n="location"></span><input id="rv-location" autocomplete="off"></label>
+      <p id="rv-date-note" class="note" data-i18n="dateAmbiguous" hidden></p>
+      <datalist id="store-list"></datalist>
+    </div>
+    <h2 data-i18n="items"></h2>
+    <div id="rv-items"></div>
+    <button type="button" id="rv-add" class="btn secondary wide" data-i18n="addLine"></button>
+    <div class="card totals">
+      <div class="sum-row"><span data-i18n="linesSum"></span><strong id="rv-sum"></strong></div>
+      <div class="grid2">
+        <label class="field"><span data-i18n="subtotal"></span><input id="rv-subtotal" inputmode="decimal"></label>
+        <label class="field"><span data-i18n="gst"></span><input id="rv-gst" inputmode="decimal"></label>
+        <label class="field"><span data-i18n="qst"></span><input id="rv-qst" inputmode="decimal"></label>
+        <label class="field" id="rv-hst-wrap"><span data-i18n="hst"></span><input id="rv-hst" inputmode="decimal"></label>
+        <label class="field"><span data-i18n="receiptTotal"></span><input id="rv-total" inputmode="decimal"></label>
+      </div>
+    </div>
+    <div class="sticky-actions">
+      <button type="button" id="rv-cancel" class="btn secondary" data-i18n="cancel"></button>
+      <button type="button" id="rv-save" class="btn primary" data-i18n="save"></button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" hidden>
+    <div class="title-row"><h1 data-i18n="historyTitle"></h1><span id="history-count" class="muted"></span></div>
+    <div class="toolbar">
+      <button type="button" class="btn small secondary" id="btn-xlsx" data-i18n="exportXlsx"></button>
+      <button type="button" class="btn small secondary" id="btn-csv" data-i18n="exportCsv"></button>
+      <label class="btn small secondary" for="in-import" data-i18n="importFile"></label>
+      <input id="in-import" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+    </div>
+    <p class="privacy"><span aria-hidden="true">🔒</span> <span data-i18n="privacyShort"></span> <span data-i18n="backupNote"></span></p>
+    <div id="history-list"></div>
+    <button type="button" class="btn small ghost danger" id="btn-clear" data-i18n="deleteAll"></button>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section id="view-insights" class="view" hidden>
+    <h1 data-i18n="insightsTitle"></h1>
+    <p id="insights-empty" class="empty" data-i18n="insightsEmpty"></p>
+    <div id="insights-body">
+      <div class="card filters">
+        <div class="f-label" data-i18n="period"></div>
+        <div id="period-chips" class="chips"></div>
+        <div id="custom-range" class="grid2" hidden>
+          <label class="field"><span data-i18n="from"></span><input id="f-from" type="date"></label>
+          <label class="field"><span data-i18n="to"></span><input id="f-to" type="date"></label>
+        </div>
+        <div class="f-label" data-i18n="productFilter"></div>
+        <input id="f-search" type="search" data-i18n-ph="searchProduct" autocomplete="off">
+        <select id="f-product"></select>
+      </div>
+      <div id="answer" class="card answer" hidden></div>
+      <div id="kpis" class="kpis"></div>
+      <div class="card">
+        <h2 data-i18n="compareTitle"></h2>
+        <p class="muted" data-i18n="compareHint"></p>
+        <div id="compare-list"></div>
+      </div>
+      <div class="card" id="time-wrap">
+        <h2><span data-i18n="overTimeTitle"></span> · <span id="time-product"></span></h2>
+        <div class="chart-box"><canvas id="chart-time"></canvas></div>
+      </div>
+      <div class="card"><h2 data-i18n="byStoreTitle"></h2><div class="chart-box short"><canvas id="chart-store"></canvas></div></div>
+      <div class="card"><h2 data-i18n="byMonthTitle"></h2><div class="chart-box short"><canvas id="chart-month"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="view-about" class="view" hidden>
+    <h1 data-i18n="aboutTitle"></h1>
+    <div class="card">
+      <h2 data-i18n="howTitle"></h2>
+      <ol class="how"><li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li></ol>
+    </div>
+    <div class="card"><h2 data-i18n="privacyTitle"></h2><p data-i18n="privacyLong"></p></div>
+    <div class="card"><h2 data-i18n="limitsTitle"></h2><p data-i18n="limitsText"></p></div>
+    <div class="card"><h2 data-i18n="techTitle"></h2><p data-i18n="techText"></p>
+      <p><a href="https://github.com/datavet-ca/grocery-price-compare" target="_blank" rel="noopener" data-i18n="sourceCode"></a></p></div>
+  </section>
+
+  <footer class="footer">
+    <a href="https://github.com/datavet-ca" target="_blank" rel="noopener" data-i18n="builtBy">Built by DataVet (Sebastian Garcia)</a>
+    <span>· MIT</span>
+  </footer>
+</main>
+
+<nav class="bottom-nav">
+  <a href="#scan"><span aria-hidden="true">📷</span><span data-i18n="navScan"></span></a>
+  <a href="#history"><span aria-hidden="true">🧾</span><span data-i18n="navHistory"></span></a>
+  <a href="#insights"><span aria-hidden="true">📊</span><span data-i18n="navInsights"></span></a>
+  <a href="#about"><span aria-hidden="true">ℹ️</span><span data-i18n="navAbout"></span></a>
+</nav>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="vendor/tesseract.min.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
